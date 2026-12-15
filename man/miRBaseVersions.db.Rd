@@ -14,8 +14,8 @@ release versions.}
 \usage{
 columns(x)
 keytypes(x)
-keys(x, keytype)
-select(x, keys, columns, keytype)
+keys(x, keytype, ...)
+select(x, keys, columns, keytype, ...)
 
 .onLoad(libname, pkgname)
 }
@@ -34,6 +34,8 @@ All possible keytypes can be viewed by using the \code{keytypes} method.}
 
 \item{columns}{that can be returned for each miRNA. All possible columns
 can be shown by using the \code{columns} method.}
+
+\item{...}{additional arguments passed to methods (currently unused).}
 }
 \value{
 string vectors, for \code{select} a data.frame with selected

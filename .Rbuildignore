@@ -3,3 +3,7 @@
 ^README\.md$
 ^\.claude$
 ^CLAUDE\.md$
+^data-raw$
+^inst/doc/.*\.html$
+^vignettes/.*\.pdf$
+^vignettes/.*\.R$

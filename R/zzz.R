@@ -30,8 +30,8 @@ mirbaseversionsORGANISM = "Multiple"
 #' mature miRNA names from selected versions.
 #' @usage columns(x)
 #' keytypes(x)
-#' keys(x, keytype)
-#' select(x, keys, columns, keytype)
+#' keys(x, keytype, ...)
+#' select(x, keys, columns, keytype, ...)
 #' @param x the \code{miRBaseVersions.db}
 #' @param keytype represents the table from which data shall be received.
 #' All possible keytypes can be viewed by using the \code{keytypes} method.
@@ -39,6 +39,7 @@ mirbaseversionsORGANISM = "Multiple"
 #' (miRNAs) are returned by using the \code{keys} method.
 #' @param columns that can be returned for each miRNA. All possible columns
 #' can be shown by using the \code{columns} method.
+#' @param ... additional arguments passed to methods (currently unused).
 #' @param libname Name of library (automatically passed on at start up)
 #' @param pkgname Package name (automatically passed on at start up)
 #' @return string vectors, for \code{select} a data.frame with selected
