@@ -159,13 +159,138 @@ test_that("helper views consumed by miRNAmeConverter exist", {
 
 })
 
-test_that("current_version metadata is 22.1", {
+test_that("current_version metadata is 23.1", {
 
     ## The consumer reads this via AnnotationDbi::dbmeta(con, 'current_version')
-    ## and uses it as the default translation target. v22.1 is the latest
-    ## exposed (alias) release.
+    ## and uses it as the default translation target. v23.1 is the latest
+    ## release.
     cv = DBI::dbGetQuery(con,
         "SELECT value FROM metadata WHERE name = 'current_version'")$value;
-    expect_equal(cv, "22.1");
+    expect_equal(cv, "23.1");
+
+})
+
+####################################################
+## Releases 23 and 23.1 (imported by data-raw/sqlite/import-23.R from the
+## miRBase FASTA and GFF3 files)
+
+q = function(sql) DBI::dbGetQuery(con, sql);
+
+test_that("releases 23.0 and 23.1 have the row counts of the miRBase files", {
+
+    ## mature.fa and hairpin.fa record counts of each release
+    expect_equal(q("SELECT count(*) AS n FROM mimat WHERE version = 23.0")$n, 75539L);
+    expect_equal(q("SELECT count(*) AS n FROM mimat WHERE version = 23.1")$n, 74463L);
+    expect_equal(q("SELECT count(*) AS n FROM mi WHERE version = 23.0")$n, 47192L);
+    expect_equal(q("SELECT count(*) AS n FROM mi WHERE version = 23.1")$n, 46603L);
+
+})
+
+test_that("23.1 is a separately imported release, not an alias of 23.0", {
+
+    ## Unlike 22.1, miRBase 23.1 deleted and renamed entries.
+    gone = q(paste("SELECT count(*) AS n FROM `vw-mimat-23.0`",
+                   "WHERE accession NOT IN (SELECT accession FROM `vw-mimat-23.1`)"))$n;
+    expect_gt(gone, 0);
+
+})
+
+test_that("mi.change for 23.x is relative to the previous release", {
+
+    ## miRBase README: 8847 new hairpins in 23; 6 renamed in 23.1.
+    n = function(v, ch) q(sprintf(
+        "SELECT count(*) AS n FROM mi WHERE version = %s AND change = '%s'", v, ch))$n;
+    expect_equal(n("23.0", "NEW"), 8847L);
+    expect_equal(n("23.1", "NAME"), 6L);
+    expect_equal(n("23.1", "NEW"), 0L);
+
+})
+
+test_that("every 23.x organism code is in the organism dictionary", {
+
+    missing = q(paste("SELECT count(DISTINCT organism) AS n FROM mimat",
+                      "WHERE version >= 23 AND organism NOT IN (SELECT organism FROM organism)"))$n;
+    expect_equal(missing, 0L);
+
+})
+
+test_that("mi2mimat.source records where each link comes from", {
+
+    expect_true("source" %in% DBI::dbListFields(con, "mi2mimat"));
+    src = q("SELECT DISTINCT source FROM mi2mimat")$source;
+    expect_setequal(src, c("miRBase", "gff3", "derived"));
+    ## 6.0-22.0 come from the miRBase .xls files; 23.x from GFF3 or derived.
+    expect_equal(q("SELECT count(*) AS n FROM mi2mimat WHERE version < 23 AND source != 'miRBase'")$n, 0L);
+    expect_equal(q("SELECT count(*) AS n FROM mi2mimat WHERE version >= 23 AND source = 'miRBase'")$n, 0L);
+
+})
+
+test_that("every 23.x mature miRNA links to at least one precursor", {
+
+    ## IN over a concatenated key: SQLite indexes the subquery result, whereas
+    ## a correlated NOT EXISTS would scan the unindexed tables pairwise.
+    unlinked = q(paste("SELECT count(*) AS n FROM mimat WHERE version >= 23",
+                       "AND accession || '|' || version NOT IN",
+                       "(SELECT accession_mimat || '|' || version FROM mi2mimat WHERE version >= 23)"))$n;
+    expect_equal(unlinked, 0L);
+
+})
+
+test_that("23.x links point to existing mature and precursor rows", {
+
+    dangling = q(paste("SELECT count(*) AS n FROM mi2mimat WHERE version >= 23 AND (",
+                       "accession_mimat || '|' || version NOT IN",
+                       "(SELECT accession || '|' || version FROM mimat WHERE version >= 23)",
+                       "OR accession_mi || '|' || version NOT IN",
+                       "(SELECT accession || '|' || version FROM mi WHERE version >= 23))"))$n;
+    expect_equal(dangling, 0L);
+
+})
+
+test_that("human 23.x links come from the miRBase GFF3 annotation", {
+
+    ## A handful of human matures are not placed on the genome (absent from
+    ## hsa.gff3) and fall back to derived links; everything else is curated.
+    src = q(paste("SELECT x.source, count(*) AS n FROM mi2mimat x JOIN mimat m",
+                  "ON m.accession = x.accession_mimat AND m.version = x.version",
+                  "WHERE x.version >= 23 AND m.organism = 'hsa' GROUP BY x.source"));
+    n = setNames(src$n, src$source);
+    expect_gt(n[["gff3"]], 6000L);
+    expect_lt(n[["derived"]] / sum(n), 0.01);
+    ## hsa-let-7a-5p is expressed from three paralogous loci
+    hp = q(paste("SELECT h.name FROM mimat m",
+                 "JOIN mi2mimat x ON x.accession_mimat = m.accession AND x.version = m.version",
+                 "JOIN mi h ON h.accession = x.accession_mi AND h.version = x.version",
+                 "WHERE m.version = 23.1 AND m.name = 'hsa-let-7a-5p' ORDER BY h.name"))$name;
+    expect_equal(hp, c("hsa-let-7a-1", "hsa-let-7a-2", "hsa-let-7a-3"));
+
+})
+
+test_that("mi is a view that stores each precursor sequence once", {
+
+    # data-raw/sqlite/mi-sequences.R: mi_entry + mi_sequence behind view mi,
+    # which keeps the column order of the former mi table.
+    expect_equal(q("SELECT type FROM sqlite_master WHERE name = 'mi'")$type, "view");
+    expect_equal(q("PRAGMA table_info(mi)")$name,
+                 c("accession", "name", "change", "sequence", "version", "organism"));
+    s = q("SELECT COUNT(*) AS n, COUNT(DISTINCT sequence) AS u,
+                  SUM(sequence IS NULL) AS nulls FROM mi_sequence");
+    expect_equal(s$n, s$u);
+    expect_equal(s$nulls, 0L);
+    expect_equal(q("SELECT COUNT(*) AS n FROM mi_entry")$n,
+                 q("SELECT COUNT(*) AS n FROM mi")$n);
+    expect_equal(q(paste("SELECT COUNT(*) AS n FROM mi_entry WHERE sequence_id",
+                         "NOT IN (SELECT sequence_id FROM mi_sequence)"))$n, 0L);
+    expect_equal(q(paste("SELECT COUNT(*) AS n FROM mi_sequence WHERE sequence_id",
+                         "NOT IN (SELECT sequence_id FROM mi_entry)"))$n, 0L);
+    expect_equal(q("SELECT sequence FROM mi WHERE accession = 'MI0000114' AND version = 23.1")$sequence,
+                 q("SELECT sequence FROM mi WHERE accession = 'MI0000114' AND version = 22.0")$sequence);
+
+})
+
+test_that("the database file stays under GitHub's 100 MiB file limit", {
+
+    db = system.file("extdata", "miRBaseVersions.sqlite", package = "miRBaseVersions.db");
+    expect_lt(file.size(db), 100 * 2^20);
 
 })

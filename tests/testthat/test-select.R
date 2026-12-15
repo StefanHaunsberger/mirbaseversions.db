@@ -143,3 +143,15 @@ test_that("select returns no rows for accession absent from older view", {
     expect_equal(nrow(res_old), 0L);
 
 });
+
+test_that("select follows a mature miRNA renamed in release 23", {
+
+    ## miRBase 23 renamed hsa-miR-107 to hsa-miR-107-3p on adding the 5p arm.
+    res = select(miRBaseVersions.db, keys = "MIMAT0000104",
+                 keytype = "MIMAT", columns = c("NAME", "VERSION"));
+    expect_equal(res[res$VERSION == 22.0, "NAME"], "hsa-miR-107");
+    expect_equal(res[res$VERSION == 23.0, "NAME"], "hsa-miR-107-3p");
+    expect_equal(res[res$VERSION == 23.1, "NAME"], "hsa-miR-107-3p");
+
+})
+

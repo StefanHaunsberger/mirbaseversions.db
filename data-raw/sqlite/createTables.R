@@ -15,6 +15,8 @@ createTables = function(db) {
 createMiTable = function(db) {
 
     dbExecute(db,
+        ## Since 1.4.0 `mi` is a view over mi_entry + mi_sequence (each hairpin
+        ## sequence stored once); see data-raw/sqlite/mi-sequences.R.
         "CREATE TABLE mi (
 	    accession TEXT(2000000000),
         name TEXT(2000000000),
@@ -77,6 +79,7 @@ createMi2MimatTable = function(db) {
     	\"accession_mi\" TEXT(2000000000),
     	\"accession_mimat\" TEXT(2000000000),
         \"version\" REAL,
+        \"source\" TEXT, -- 'miRBase', 'gff3' or 'derived' (added for release 23, see import-23.R)
         CONSTRAINT mi2mimat_mi_FK FOREIGN KEY (accession_mi,version) REFERENCES mi(accesion,version),
         CONSTRAINT mi2mimat_mimat_FK FOREIGN KEY (accession_mimat,version) REFERENCES mimat(accesion,version));");
 }

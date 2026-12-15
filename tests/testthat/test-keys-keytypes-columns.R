@@ -16,6 +16,7 @@ test_that("Function: keytypes", {
         "VW-MIMAT-12.0", "VW-MIMAT-13.0", "VW-MIMAT-14.0", "VW-MIMAT-15.0",
         "VW-MIMAT-16.0", "VW-MIMAT-17.0", "VW-MIMAT-18.0", "VW-MIMAT-19.0",
         "VW-MIMAT-20.0", "VW-MIMAT-21.0", "VW-MIMAT-22.0", "VW-MIMAT-22.1",
+        "VW-MIMAT-23.0", "VW-MIMAT-23.1",
         "VW-MIMAT-6.0", "VW-MIMAT-7.1",  "VW-MIMAT-8.0",  "VW-MIMAT-8.1",
         "VW-MIMAT-8.2", "VW-MIMAT-9.0",  "VW-MIMAT-9.1",  "VW-MIMAT-9.2"
     );
@@ -93,17 +94,18 @@ test_that("keys size grows monotonically across miRBase releases", {
                  "9.0", "9.1", "9.2", "10.0", "10.1",
                  "11.0", "12.0", "13.0", "14.0", "15.0",
                  "16.0", "17.0", "18.0", "19.0", "20.0",
-                 "21.0", "22.0", "22.1");
-    sizes = vapply(versions,
-                   function(v) length(keys(miRBaseVersions.db,
-                                           paste0("VW-MIMAT-", v))),
-                   integer(1));
-    ## non-decreasing — accessions only accumulate across releases
+                 "21.0", "22.0", "22.1", "23.0");
+    nKeys = function(v) length(keys(miRBaseVersions.db, paste0("VW-MIMAT-", v)));
+    sizes = vapply(versions, nKeys, integer(1));
+    ## non-decreasing up to 23.0. v22.1 ties v22.0 (alias view: same rows).
     expect_true(all(diff(sizes) >= 0));
-    ## the latest release is at least as large as every prior release.
-    ## v22.1 ties v22.0 (alias view: same rows, same count) so use max-equal
-    ## rather than strict which.max identity.
     expect_equal(unname(sizes[length(sizes)]), max(sizes));
+
+    ## 23.1 is the first release that shrinks: miRBase deleted 1078
+    ## misannotated mature sequences. It is still far larger than 22.x.
+    n231 = nKeys("23.1");
+    expect_lt(n231, nKeys("23.0"));
+    expect_gt(n231, nKeys("22.1"));
 
 })
 
