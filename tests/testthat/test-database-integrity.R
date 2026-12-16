@@ -288,6 +288,42 @@ test_that("mi is a view that stores each precursor sequence once", {
 
 })
 
+test_that("mi_xref holds the external links of id_mapping.tsv 23.1", {
+
+    # data-raw/sqlite/import-xrefs.R
+    expect_equal(q("PRAGMA table_info(mi_xref)")$name,
+                 c("accession_mi", "database", "xref", "version"));
+    n = q("SELECT database, COUNT(*) AS n FROM mi_xref GROUP BY database");
+    expect_equal(setNames(n$n, n$database)[c("MirGeneDB", "EntrezGene", "RNAcentral",
+                                             "HGNC", "MGI", "Rfam", "Reactome")],
+                 c(MirGeneDB = 18445L, EntrezGene = 7669L, RNAcentral = 3811L,
+                   HGNC = 1920L, MGI = 1182L, Rfam = 73L, Reactome = 54L));
+    expect_equal(sum(n$n), 33154L);
+    expect_equal(q(paste("SELECT COUNT(*) AS n FROM (SELECT DISTINCT accession_mi,",
+                         "database, xref, version FROM mi_xref)"))$n, 33154L);
+    expect_equal(q(paste("SELECT COUNT(*) AS n FROM mi_xref WHERE accession_mi IS NULL",
+                         "OR database IS NULL OR xref IS NULL OR version IS NULL",
+                         "OR accession_mi = '' OR database = '' OR xref = ''"))$n, 0L);
+
+})
+
+test_that("mi_xref belongs to the current release and links existing precursors", {
+
+    expect_equal(q("SELECT DISTINCT version FROM mi_xref")$version,
+                 as.numeric(q("SELECT value FROM metadata WHERE name = 'current_version'")$value));
+    expect_equal(q(paste("SELECT COUNT(DISTINCT accession_mi) AS n FROM mi_xref",
+                         "WHERE accession_mi NOT IN (SELECT accession FROM mi_entry)"))$n, 0L);
+    # Hairpins retired before 23.1 keep their published links.
+    expect_equal(q(paste("SELECT COUNT(DISTINCT accession_mi) AS n FROM mi_xref",
+                         "WHERE accession_mi NOT IN",
+                         "(SELECT accession FROM mi_entry WHERE version = 23.1)"))$n, 269L);
+    let7 = q("SELECT database, xref FROM mi_xref WHERE accession_mi = 'MI0000060'");
+    let7 = setNames(let7$xref, let7$database);
+    expect_equal(let7[c("HGNC", "EntrezGene", "RNAcentral")],
+                 c(HGNC = "31476", EntrezGene = "406881", RNAcentral = "URS00005EB5B7_9606"));
+
+})
+
 test_that("the database file stays under GitHub's 100 MiB file limit", {
 
     db = system.file("extdata", "miRBaseVersions.sqlite", package = "miRBaseVersions.db");

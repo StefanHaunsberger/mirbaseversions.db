@@ -116,6 +116,12 @@ files because the per-release spreadsheets used for earlier versions are
 no longer distributed. miRBase 22.2 is not included because its files
 are not available for download.
 
+For the latest release only, the table `mi_xref` links precursors to
+external databases (EntrezGene, HGNC, MGI, MirGeneDB, Reactome, RNAcentral
+and Rfam), as miRBase publishes them in `id_mapping.tsv`. It has the
+columns `accession_mi`, `database`, `xref` and `version`; mature miRNAs
+reach their links through the table `mi2mimat`.
+
 
 ## 2. Use Cases
 

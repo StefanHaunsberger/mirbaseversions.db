@@ -1,3 +1,18 @@
+CHANGES IN VERSION 1.5.0
+------------------------
+
+NEW FEATURES
+
+    o New table mi_xref (accession_mi, database, xref, version): the links
+      from precursors to external databases that miRBase publishes in
+      id_mapping.tsv, for the latest release (23.1) only. 33,154 links to
+      EntrezGene, HGNC, MGI, MirGeneDB, Reactome, RNAcentral and Rfam,
+      covering about half of the 23.1 hairpins. IDs are stored as published
+      (HGNC and MGI IDs are bare numbers); the label 'reactome' is stored as
+      'Reactome'. Links of 269 hairpins retired before 23.1 are kept.
+
+    o Import script: data-raw/sqlite/import-xrefs.R.
+
 CHANGES IN VERSION 1.4.0
 ------------------------
 

@@ -59,7 +59,8 @@ main table holding all miRNAs and one view for each version, such as
 updated the high-confidence subset (which this package does not model);
 sequences, accessions and names are unchanged from v22.0, so 'vw-mimat-22.1'
 is provided as a relabelled alias view over 'vw-mimat-22.0'. Releases 23
-and 23.1 were imported from the miRBase FASTA and GFF3 files.
+and 23.1 were imported from the miRBase FASTA and GFF3 files. The table
+'mi_xref' links the 23.1 precursors to external databases.
 }
 \examples{
 # see all available tables

@@ -105,6 +105,25 @@ extra links between identical sequences of paralogous precursors.
 `mi_sequence`, which store each hairpin sequence once instead of once per
 release. Query `mi` as before: it has the same columns.
 
+**Links to external databases.** The table `mi_xref` (`accession_mi`,
+`database`, `xref`, `version`) holds the links from precursors to other
+databases that miRBase publishes in `id_mapping.tsv`, for the latest
+release (23.1) only (script: `data-raw/sqlite/import-xrefs.R`). About half
+of the 23.1 hairpins have links; IDs are stored as published, so HGNC and
+MGI IDs are bare numbers. Mature miRNAs reach their links through
+`mi2mimat`. Join by accession: a few hairpins retired before 23.1 keep
+their links, and some of their names now belong to other hairpins.
+
+| Database | Links | Example (hsa-mir-21, MI0000077) |
+|---|---|---|
+| MirGeneDB | 18,445 | Hsa-Mir-21 |
+| EntrezGene | 7,669 | 406991 |
+| RNAcentral | 3,811 | URS00000AF93C_9606 |
+| HGNC | 1,920 | 31586 |
+| MGI | 1,182 | (mouse only) |
+| Rfam | 73 | RF00027 (hsa-let-7a-1) |
+| Reactome | 54 | R-HSA-5432789 |
+
 ## Documentation
 
 A worked-examples vignette is included with the package:
